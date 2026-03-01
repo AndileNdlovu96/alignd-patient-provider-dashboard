@@ -1,12 +1,21 @@
 <template>
-  <main class="page">
-    <div class="card">
-      <h1 class="h1">Alignd Dashboard</h1>
-      <p class="subtle">
-        Scaffold is running. Next: data model + mock API + Pinia + Router.
-      </p>
-    </div>
-  </main>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div class="brand-text">Alignd Dashboard</div>
+      </div>
+
+      <nav class="nav">
+        <RouterLink class="nav-pill" to="/patients">Patients</RouterLink>
+        <RouterLink class="nav-pill" to="/providers">Providers</RouterLink>
+      </nav>
+    </header>
+
+    <RouterView />
+  </div>
 </template>
 
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { RouterLink, RouterView } from "vue-router";
+</script>
