@@ -2,27 +2,23 @@ import { defineStore } from "pinia";
 import type { Patient, Provider, LinkedProvider } from "../types";
 import { fetchPatients, fetchProviders } from "../api/mockApi";
 
-type Filters = {
+export interface PatientsFilters {
+  programmeType: string | "All";
+  programmePhase: string | "All";
   query: string;
-  programmeType: string;
-  programmePhase: string;
-};
+}
 
 export const usePatientsStore = defineStore("patients", {
   state: () => ({
-    loading: false as boolean,
-    error: null as string | null,
-
     patients: [] as Patient[],
     providers: [] as Provider[],
-
+    loading: false,
+    error: null as string | null,
     filters: {
-      query: "",
       programmeType: "All",
-      programmePhase: "All"
-    } as Filters,
-
-    _bootstrapped: false as boolean
+      programmePhase: "All",
+      query: ""
+    } as PatientsFilters
   }),
 
   getters: {
@@ -35,6 +31,12 @@ export const usePatientsStore = defineStore("patients", {
     programmePhases(state): string[] {
       const set = new Set<string>();
       for (const p of state.patients) set.add(p.program.phase);
+      return ["All", ...Array.from(set).sort()];
+    },
+
+    providerTypes(state): string[] {
+      const set = new Set<string>();
+      for (const pr of state.providers) set.add(pr.type);
       return ["All", ...Array.from(set).sort()];
     },
 
@@ -65,8 +67,8 @@ export const usePatientsStore = defineStore("patients", {
   },
 
   actions: {
-    async bootstrap() {
-      if (this._bootstrapped) return;
+    async bootstrap(): Promise<void> {
+      if (this.loading) return;
 
       this.loading = true;
       this.error = null;
@@ -77,78 +79,82 @@ export const usePatientsStore = defineStore("patients", {
           fetchProviders()
         ]);
 
-        // Make copies so we own the arrays in state (avoid accidental shared refs)
+        // Normalize counts (defensive coding)
         this.patients = patients.map((p) => ({
           ...p,
-          providers: [...p.providers],
-          clinicalSummary: [...p.clinicalSummary]
+          providerCount: p.providers?.length ?? p.providerCount ?? 0
         }));
 
         this.providers = providers.map((pr) => ({
           ...pr,
-          patients: [...pr.patients]
+          patientCount: pr.patients?.length ?? pr.patientCount ?? 0
         }));
-
-        this._bootstrapped = true;
-      } catch (e: any) {
-        this.error = e?.message ?? "Failed to load data";
+      } catch (e: unknown) {
+        this.error = e instanceof Error ? e.message : "Unknown error";
       } finally {
         this.loading = false;
       }
     },
 
-    setQuery(v: string) {
-      this.filters.query = v;
+    setProgrammeType(value: string | "All") {
+      this.filters.programmeType = value;
     },
-    setProgrammeType(v: string) {
-      this.filters.programmeType = v;
+
+    setProgrammePhase(value: string | "All") {
+      this.filters.programmePhase = value;
     },
-    setProgrammePhase(v: string) {
-      this.filters.programmePhase = v;
+
+    setQuery(value: string) {
+      this.filters.query = value;
     },
 
     /**
-     * Optimistic link: update patient/providers state immediately.
-     * In a real backend, we'd:
-     * - call API
-     * - rollback on failure
-     * - reconcile with server response
+     * Single source of truth for "Reset filters" behaviour.
+     * We mutate fields (instead of replacing `filters`) to keep reactivity predictable.
      */
+    resetFilters() {
+      this.filters.programmeType = "All";
+      this.filters.programmePhase = "All";
+      this.filters.query = "";
+    },
+
     linkProvidersToPatient(patientId: string, providerIds: string[]) {
       const patient = this.patients.find((p) => p.id === patientId);
       if (!patient) return;
 
-      // Build a quick lookup of existing links (idempotency)
-      const existing = new Set(patient.providers.map((p) => p.id));
+      const selected = this.providers
+        .filter((p) => providerIds.includes(p.id))
+        .map<LinkedProvider>((p) => ({
+          id: p.id,
+          name: p.name,
+          type: p.type
+        }));
 
-      for (const providerId of providerIds) {
-        if (existing.has(providerId)) continue;
+      const existingIds = new Set(patient.providers.map((p) => p.id));
+      const toAdd = selected.filter((p) => !existingIds.has(p.id));
 
-        const provider = this.providers.find((pr) => pr.id === providerId);
-        if (!provider) continue;
+      if (!toAdd.length) return;
 
-        const link: LinkedProvider = {
-          id: provider.id,
-          name: provider.name,
-          type: provider.type
-        };
+      // Optimistic update
+      patient.providers = [...patient.providers, ...toAdd];
+      patient.providerCount = patient.providers.length;
 
-        // Patient side
-        patient.providers.push(link);
-        patient.providerCount = patient.providers.length;
-
-        // Provider side
-        const alreadyHasPatient = provider.patients.some((x) => x.id === patient.id);
-        if (!alreadyHasPatient) {
-          provider.patients.push({
-            id: patient.id,
-            fullName: patient.fullName,
-            membershipNumber: patient.membershipNumber
-          });
-          provider.patientCount = provider.patients.length;
+      // Keep provider side consistent
+      for (const pr of this.providers) {
+        if (providerIds.includes(pr.id)) {
+          const already = pr.patients.some((x) => x.id === patient.id);
+          if (!already) {
+            pr.patients = [
+              ...pr.patients,
+              {
+                id: patient.id,
+                fullName: patient.fullName,
+                membershipNumber: patient.membershipNumber
+              }
+            ];
+            pr.patientCount = pr.patients.length;
+          }
         }
-
-        existing.add(providerId);
       }
     }
   }
