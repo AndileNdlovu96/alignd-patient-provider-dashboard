@@ -12,7 +12,14 @@
         <Select v-model="programmePhase" label="Programme Phase" :options="programmePhases" />
       </div>
 
+      <div class="toolbar" style="margin-bottom: 10px">
+        <div class="subtle">Tip: click a row to open details.</div>
+        <Button variant="ghost" @click="resetFilters">Reset filters</Button>
+      </div>
+
       <LoadingState v-if="loading" />
+
+      <ErrorState v-else-if="error" :message="error" />
 
       <EmptyState
         v-else-if="!rows.length"
@@ -49,7 +56,9 @@
               </td>
               <td>{{ p.program.phase }}</td>
               <td>
-                <Badge variant="primary">{{ p.providerCount }}</Badge>
+                <RouterLink :to="`/patients/${p.id}`" @click.stop>
+                  <Badge variant="primary">{{ p.providerCount }}</Badge>
+                </RouterLink>
               </td>
               <td class="cell-muted">{{ formatAddress(p.address) }}</td>
             </tr>
@@ -71,7 +80,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRouter, RouterLink } from "vue-router";
 import { storeToRefs } from "pinia";
 import { usePatientsStore } from "../stores/patientsStore";
 
@@ -81,15 +90,16 @@ import Badge from "../components/Badge.vue";
 import Button from "../components/Button.vue";
 import LoadingState from "../components/LoadingState.vue";
 import EmptyState from "../components/EmptyState.vue";
+import ErrorState from "../components/ErrorState.vue";
 
 import { formatAddress } from "../lib/format";
 
 const router = useRouter();
 const store = usePatientsStore();
-const { loading } = storeToRefs(store);
+const { loading, error } = storeToRefs(store);
 
 const page = ref(1);
-const pageSize = 10;
+const pageSize = 12;
 
 onMounted(async () => {
   await store.bootstrap();
@@ -124,28 +134,10 @@ const pagedRows = computed(() => rows.value.slice(pageStart.value, pageEnd.value
 function openPatient(id: string) {
   router.push({ name: "patient-detail", params: { id } });
 }
+
+function resetFilters() {
+  store.setQuery("");
+  store.setProgrammeType("All");
+  store.setProgrammePhase("All");
+}
 </script>
-
-<style scoped>
-.pagination{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-top: 12px;
-  gap: 12px;
-}
-
-.pagination-actions{
-  display:flex;
-  gap: 10px;
-  align-items:center;
-}
-
-.page-pill{
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: rgba(0,0,0,.05);
-  font-weight: 900;
-  font-size: 12px;
-}
-</style>
