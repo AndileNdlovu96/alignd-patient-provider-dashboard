@@ -136,8 +136,6 @@ function openPatient(id: string) {
 }
 
 function resetFilters() {
-  store.setQuery("");
-  store.setProgrammeType("All");
-  store.setProgrammePhase("All");
+  store.resetFilters();
 }
 </script>
