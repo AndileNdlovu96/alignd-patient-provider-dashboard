@@ -1,5 +1,46 @@
-# Vue 3 + TypeScript + Vite
+# Alignd -- Patient & Provider Dashboard
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Vue 3 + TypeScript + Pinia implementation of the Alignd assessment.
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+------------------------------------------------------------------------
+
+## Reviewer Guide
+
+To evaluate the implementation efficiently:
+
+1.  Run locally or via Docker.
+2.  Open `/patients`.
+3.  Apply filters and search.
+4.  Open a patient.
+5.  Link providers --- observe optimistic update.
+6.  Navigate back and confirm state persists.
+7.  Refresh `/patients/:id` --- confirm SPA fallback works.
+8.  Run unit tests.
+
+This demonstrates state management integrity, UI reactivity, and
+deployment readiness.
+
+------------------------------------------------------------------------
+
+## Features
+
+-   Patient listing with filters & search
+-   Patient detail with clinical notes
+-   Optimistic provider linking
+-   Providers list with filtering
+-   Strict TypeScript
+-   Unit tests
+-   Dockerized build
+
+------------------------------------------------------------------------
+
+## Run Locally
+
+    npm install
+    npm run dev
+
+## Run with Docker
+
+    docker compose up --build -d
+
+Visit http://localhost:8080
