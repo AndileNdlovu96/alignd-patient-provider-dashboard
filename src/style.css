@@ -299,7 +299,7 @@ a:hover{ text-decoration:none }
   align-items:center;
   justify-content:space-between;
   gap: 12px;
-  padding: 12px 6px 0 6px;
+  padding: 12px 6px 6px 6px;
 }
 
 .pagination-actions{

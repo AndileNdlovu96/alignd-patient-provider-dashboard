@@ -99,7 +99,7 @@ const store = usePatientsStore();
 const { loading, error } = storeToRefs(store);
 
 const page = ref(1);
-const pageSize = 12;
+const pageSize = 3;
 
 onMounted(async () => {
   await store.bootstrap();

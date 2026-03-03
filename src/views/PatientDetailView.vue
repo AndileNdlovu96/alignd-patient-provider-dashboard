@@ -55,12 +55,8 @@
           <div class="toolbar">
             <h3 class="section-title" style="margin:0">Linked providers</h3>
 
-            <!-- Commit 7: button present, modal added in later commit -->
-            <Button
-              variant="primary"
-              disabled
-              title="Provider linking is implemented in the next commit"
-            >
+            <!-- Now enabled + opens modal -->
+            <Button variant="primary" @click="openLinkModal">
               Link provider
             </Button>
           </div>
@@ -68,7 +64,7 @@
           <EmptyState
             v-if="!patient.providers.length"
             title="No linked providers"
-            description="This panel renders linked providers from the dataset. Linking is implemented next."
+            description="Use “Link provider” to assign one or more providers."
           />
 
           <ul v-else class="list">
@@ -110,12 +106,22 @@
         </div>
       </div>
     </div>
+
+    <!-- Link Provider Modal -->
+    <LinkProviderModal
+      v-if="isLinkModalOpen && patient"
+      :patient-id="patient.id"
+      :providers="providers"
+      :already-linked-provider-ids="alreadyLinkedProviderIds"
+      @close="closeLinkModal"
+      @confirm="confirmLinkProviders"
+    />
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
-import { useRoute, RouterLink } from "vue-router";
+import { computed, onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
 import { storeToRefs } from "pinia";
 import { usePatientsStore } from "../stores/patientsStore";
 
@@ -123,12 +129,15 @@ import LoadingState from "../components/LoadingState.vue";
 import EmptyState from "../components/EmptyState.vue";
 import Badge from "../components/Badge.vue";
 import Button from "../components/Button.vue";
+import LinkProviderModal from "../components/LinkProviderModal.vue";
 
 import { formatAddress } from "../lib/format";
 import { formatDate } from "../lib/dates";
 
 const route = useRoute();
 const store = usePatientsStore();
+
+// keep your original pattern
 const { loading } = storeToRefs(store);
 
 const patientId = computed(() => String(route.params.id));
@@ -138,6 +147,14 @@ onMounted(async () => {
 });
 
 const patient = computed(() => store.patientById(patientId.value));
+
+// FULL provider list (for the modal)
+const providers = computed(() => store.providers ?? []);
+
+// already-linked provider IDs (so modal can show "Linked" state + prevent duplicates)
+const alreadyLinkedProviderIds = computed(() => {
+  return patient.value?.providers?.map((p) => p.id) ?? [];
+});
 
 const addressText = computed(() => {
   if (!patient.value) return "";
@@ -152,10 +169,29 @@ const sortedNotes = computed(() => {
   const notes = patient.value?.clinicalSummary ?? [];
   return [...notes].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 });
+
+// --- Modal wiring (minimal) ---
+const isLinkModalOpen = ref(false);
+
+function openLinkModal() {
+  isLinkModalOpen.value = true;
+}
+
+function closeLinkModal() {
+  isLinkModalOpen.value = false;
+}
+
+function confirmLinkProviders(selectedProviderIds: string[]) {
+  if (!patient.value) return;
+
+  // optimistic update via store action (prevents duplicates inside the store logic)
+  store.linkProvidersToPatient(patient.value.id, selectedProviderIds);
+
+  closeLinkModal();
+}
 </script>
 
 <style scoped>
-
 .grid-2{
   display:grid;
   grid-template-columns: 1.1fr .9fr;

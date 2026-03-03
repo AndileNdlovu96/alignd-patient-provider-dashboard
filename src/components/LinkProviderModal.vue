@@ -1,93 +1,89 @@
 <template>
-  <div class="modal-backdrop" @click.self="emitClose">
-    <div class="modal" role="dialog" aria-modal="true" aria-label="Link providers">
-      <div class="modal-header">
-        <div>
-          <div class="title">Link providers</div>
-          <div class="subtle">Select one or more providers to link to this patient.</div>
-        </div>
-
-        <button class="icon-btn" type="button" @click="emitClose" aria-label="Close">✕</button>
+  <Modal
+    :open="true"
+    title="Link providers"
+    description="Select one or more providers to link to this patient."
+    @close="emit('close')"
+  >
+    <div class="filters">
+      <div class="field">
+        <label class="label">Search</label>
+        <input class="input" v-model="query" placeholder="Provider name..." />
       </div>
 
-      <div class="modal-body">
-        <div class="filters">
-          <div class="field">
-            <label class="label">Search</label>
-            <input class="input" v-model="query" placeholder="Provider name..." />
-          </div>
-
-          <div class="field">
-            <label class="label">Provider type</label>
-            <select class="select" v-model="providerType">
-              <option value="All">All</option>
-              <option v-for="t in providerTypes" :key="t" :value="t">{{ t }}</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th style="width: 56px"></th>
-                <th>Provider</th>
-                <th>Type</th>
-                <th class="right">Patients</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr v-for="p in filteredProviders" :key="p.id" class="row">
-                <td>
-                  <input
-                    type="checkbox"
-                    :checked="selectedIds.has(p.id)"
-                    :disabled="isAlreadyLinked(p.id)"
-                    @change="toggle(p.id)"
-                    aria-label="Select provider"
-                  />
-                </td>
-
-                <td class="cell-strong">{{ p.name }}</td>
-
-                <td>
-                  <span v-if="isAlreadyLinked(p.id)" class="pill pill--linked">Linked</span>
-                  <span v-else-if="selectedIds.has(p.id)" class="pill pill--selected">Selected</span>
-                  <span v-else class="pill pill--neutral">{{ p.type }}</span>
-                </td>
-
-                <td class="right">
-                  <span class="badge badge--primary">{{ p.patientCount }}</span>
-                </td>
-              </tr>
-
-              <tr v-if="filteredProviders.length === 0">
-                <td colspan="4" class="empty">No providers found.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn btn--ghost" type="button" @click="emitClose">Cancel</button>
-        <button
-          class="btn btn--primary"
-          type="button"
-          :disabled="confirmDisabled"
-          @click="emitConfirm"
-        >
-          Link selected ({{ selectedCount }})
-        </button>
+      <div class="field">
+        <label class="label">Provider type</label>
+        <select class="select" v-model="providerType">
+          <option value="All">All</option>
+          <option v-for="t in providerTypes" :key="t" :value="t">{{ t }}</option>
+        </select>
       </div>
     </div>
-  </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="width: 56px"></th>
+            <th>Provider</th>
+            <th>Type</th>
+            <th class="right">Patients</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr v-for="p in filteredProviders" :key="p.id" class="row">
+            <td>
+              <input
+                type="checkbox"
+                :checked="selectedIds.has(p.id)"
+                :disabled="isAlreadyLinked(p.id)"
+                @change="toggle(p.id)"
+                aria-label="Select provider"
+              />
+            </td>
+
+            <td class="cell-strong">{{ p.name }}</td>
+
+            <td>
+              <span v-if="isAlreadyLinked(p.id)" class="pill pill--linked">Linked</span>
+              <span v-else-if="selectedIds.has(p.id)" class="pill pill--selected">Selected</span>
+              <span v-else class="pill pill--neutral">{{ p.type }}</span>
+            </td>
+
+            <td class="right">
+              <span class="badge badge--primary">{{ p.patientCount }}</span>
+            </td>
+          </tr>
+
+          <tr v-if="filteredProviders.length === 0">
+            <td colspan="4" class="empty">No providers found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <template #footer>
+      <button class="btn btn--ghost" type="button" @click="emit('close')">
+        Cancel
+      </button>
+
+      <button
+        class="btn btn--primary"
+        type="button"
+        :disabled="confirmDisabled"
+        @click="confirm"
+      >
+        Link selected ({{ selectedCount }})
+      </button>
+    </template>
+  </Modal>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { Provider } from "../types";
+import Modal from "./Modal.vue";
 
 const props = defineProps<{
   providers: Provider[];
@@ -103,7 +99,7 @@ const query = ref("");
 const providerType = ref<"All" | string>("All");
 const selectedIds = ref<Set<string>>(new Set());
 
-const alreadyLinkedSet = computed(() => new Set(props.alreadyLinkedProviderIds));
+const alreadyLinked = computed(() => new Set(props.alreadyLinkedProviderIds));
 
 const providerTypes = computed(() => {
   const set = new Set<string>();
@@ -122,7 +118,7 @@ const filteredProviders = computed(() => {
 });
 
 function isAlreadyLinked(providerId: string) {
-  return alreadyLinkedSet.value.has(providerId);
+  return alreadyLinked.value.has(providerId);
 }
 
 function toggle(providerId: string) {
@@ -131,30 +127,31 @@ function toggle(providerId: string) {
   const next = new Set(selectedIds.value);
   if (next.has(providerId)) next.delete(providerId);
   else next.add(providerId);
-
   selectedIds.value = next;
 }
 
 const selectedCount = computed(() => selectedIds.value.size);
-
 const confirmDisabled = computed(() => selectedCount.value === 0);
 
-function emitClose() {
-  emit("close");
-}
-
-function emitConfirm() {
-  emit("confirm", Array.from(selectedIds.value));
+function confirm() {
+  const ids = Array.from(selectedIds.value).filter((id) => !alreadyLinked.value.has(id));
+  if (!ids.length) return;
+  emit("confirm", ids);
 }
 </script>
 
 <style scoped>
-.title{
-  font-weight: 900;
-  font-size: 16px;
-}
-
 .right{ text-align: right; }
+
+.filters{
+  display:grid;
+  grid-template-columns: 1.2fr .8fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (max-width: 860px){
+  .filters{ grid-template-columns: 1fr; }
+}
 
 .empty{
   text-align:center;
