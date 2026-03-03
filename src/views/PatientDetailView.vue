@@ -151,7 +151,10 @@ const { loading } = storeToRefs(store);
 const patientId = computed(() => String(route.params.id));
 
 onMounted(async () => {
-  await store.bootstrap();
+  // Avoid overwriting in-memory changes by re-fetching.
+  if (!store.bootstrapped) {
+    await store.bootstrap();
+  }
 });
 
 const patient = computed(() => store.patientById(patientId.value));

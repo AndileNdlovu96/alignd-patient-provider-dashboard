@@ -14,6 +14,7 @@ export const usePatientsStore = defineStore("patients", {
     providers: [] as Provider[],
     loading: false,
     error: null as string | null,
+    bootstrapped: false,
     filters: {
       programmeType: "All",
       programmePhase: "All",
@@ -69,7 +70,8 @@ export const usePatientsStore = defineStore("patients", {
   actions: {
     async bootstrap(): Promise<void> {
       if (this.loading) return;
-
+      if (this.bootstrapped) return;
+      
       this.loading = true;
       this.error = null;
 
@@ -78,7 +80,7 @@ export const usePatientsStore = defineStore("patients", {
           fetchPatients(),
           fetchProviders()
         ]);
-
+        
         // Normalize counts (defensive coding)
         this.patients = patients.map((p) => ({
           ...p,
@@ -89,6 +91,8 @@ export const usePatientsStore = defineStore("patients", {
           ...pr,
           patientCount: pr.patients?.length ?? pr.patientCount ?? 0
         }));
+        
+        this.bootstrapped = true;
       } catch (e: unknown) {
         this.error = e instanceof Error ? e.message : "Unknown error";
       } finally {

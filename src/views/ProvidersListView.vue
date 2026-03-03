@@ -65,7 +65,7 @@ const providerType = ref<"All" | string>("All");
 
 onMounted(async () => {
   // Ensure data is loaded when landing directly on /providers
-  if (!store.patients.length || !store.providers.length) {
+  if (!store.patients.length || !store.providers.length || !store.bootstrapped) {
     await store.bootstrap();
   }
 });

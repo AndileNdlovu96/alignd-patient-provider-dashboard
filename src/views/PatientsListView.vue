@@ -102,7 +102,10 @@ const page = ref(1);
 const pageSize = 3;
 
 onMounted(async () => {
-  await store.bootstrap();
+  // Avoid overwriting in-memory changes by re-fetching.
+  if (!store.bootstrapped) {
+    await store.bootstrap();
+  }
 });
 
 const programmeTypes = computed(() => store.programmeTypes);
