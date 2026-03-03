@@ -1,6 +1,22 @@
 services:
   patient-provider-dashboard:
-    build: .
+    build:
+      context: .
+      args:
+        # Vite variables are compiled into the frontend at build time.
+        # Set this to backend URL if I swap mock api for real api.
+        VITE_API_BASE_URL: "http://localhost:3000"
     ports:
       - "8080:80"
+    restart: unless-stopped
+
+  healthcheck:
+    image: busybox:1.36
+    depends_on:
+      - patient-provider-dashboard
+    command: >
+      sh -c "while true; do
+        wget -q -O- http://patient-provider-dashboard:80/ >/dev/null && echo 'OK' || echo 'NOT OK';
+        sleep 10;
+      done"
     restart: unless-stopped
