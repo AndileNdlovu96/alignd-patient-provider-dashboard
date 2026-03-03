@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-type Variant = "primary" | "ghost";
+type Variant = "primary" | "ghost" | "gold";
 
 withDefaults(
   defineProps<{

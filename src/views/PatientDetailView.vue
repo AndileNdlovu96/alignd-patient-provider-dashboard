@@ -1,8 +1,16 @@
 <template>
   <section class="page">
-    <div class="page-header">
-      <h1 class="h1">Patient detail</h1>
-      <div class="subtle">View patient info, linked providers, and clinical notes.</div>
+    <div class="page-header page-header--detail">
+        <div class="header-top">
+            <h1 class="h1">Patient detail</h1>
+
+            <div class="header-actions">
+            <RouterLink to="/patients" class="router-btn">
+                <Button variant="gold">← Back</Button>
+            </RouterLink>
+            </div>
+        </div>
+        <div class="subtle">View patient info, linked providers, and clinical notes.</div>
     </div>
 
     <LoadingState v-if="loading" />
@@ -192,6 +200,34 @@ function confirmLinkProviders(selectedProviderIds: string[]) {
 </script>
 
 <style scoped>
+.page-header.page-header--detail{
+  display: block; /* let the internal rows control layout */
+}
+
+.header-top{
+  display:flex;
+  align-items: center;         /* aligns button with the h1 baseline nicely */
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header-actions{
+  flex: 0 0 auto;
+}
+
+.router-btn{
+  display:inline-flex;
+  text-decoration:none;
+}
+
+/* Mobile: allow wrapping */
+@media (max-width: 720px){
+  .header-top{
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 .grid-2{
   display:grid;
   grid-template-columns: 1.1fr .9fr;

@@ -215,6 +215,12 @@ a:hover{ text-decoration:none }
 }
 .btn--ghost:hover{ background: rgba(31,109,122,.12); }
 
+.btn--gold{
+  background: var(--gold);
+  color: #fff;
+}
+.btn--gold:hover{ background: var(--goldHover); }
+
 .btn[disabled]{
   opacity:.6;
   cursor:not-allowed;
